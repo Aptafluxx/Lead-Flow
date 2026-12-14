@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --cream: #F5F1E8;
+  --teal: #013B46;
+  --teal-rgb: 1 59 70;
+  --teal-hover: #07515D;
+  --ink: #1F302F;
+  --muted: #64716C;
+  --line: #E4DFD4;
+  --surface: #FFFEFA;
+  --surface-rgb: 255 254 250;
+  --error: #A13D32;
+  --success: #276247;
+  --error-soft: #FAE8E4;
+  --card-shadow: 0 18px 50px -38px color-mix(in srgb, var(--teal) 32%, transparent);
+}
+
+body {
+  background: var(--cream);
+  color: var(--ink);
+}
+
+::selection {
+  background: var(--teal);
+  color: var(--cream);
+}
