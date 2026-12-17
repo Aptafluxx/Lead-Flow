@@ -1,20 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import type { FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FocusEvent, FormEvent } from "react";
 import {
   inquirySchema,
   type InquiryValues,
 } from "@/lib/inquiry-schema";
+import { ASSIGNED_TO_BY_SERVICE, TEAM_MEMBERS } from "@/lib/team";
 
-type FieldName = "name" | "email" | "phone" | "service" | "message";
+type FieldName = "service" | "name" | "email" | "phone" | "message";
 type FieldErrors = Partial<Record<FieldName, string>>;
-type FormStatus =
-  | "idle"
-  | "sending"
-  | "success"
-  | "server-error"
-  | "rate-limited";
+type FormStatus = "idle" | "sending" | "success" | "server-error" | "rate-limited";
+type SubmittedInquiry = Pick<InquiryValues, "name" | "service" | "message">;
+
+const fieldOrder: FieldName[] = ["service", "name", "email", "phone", "message"];
 
 const initialValues: InquiryValues = {
   name: "",
@@ -25,26 +24,90 @@ const initialValues: InquiryValues = {
   honeypot: "",
 };
 
-const inputClassName =
-  "mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink outline-none transition placeholder:text-muted focus:border-teal focus:ring-2 focus:ring-teal/15 aria-invalid:border-error";
+function FieldError({ id, message }: { id: string; message: string }) {
+  return (
+    <p id={id} className="field-error">
+      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+        <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M10 6v4.5M10 13.5h.01" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+      <span>{message}</span>
+    </p>
+  );
+}
+
+function getResponseError(result: unknown) {
+  if (
+    typeof result === "object" &&
+    result !== null &&
+    "error" in result &&
+    typeof result.error === "string"
+  ) {
+    return result.error;
+  }
+
+  return null;
+}
 
 export default function Home() {
   const [values, setValues] = useState<InquiryValues>(initialValues);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<FormStatus>("idle");
   const [serverMessage, setServerMessage] = useState("");
+  const [person, setPerson] = useState("Our team");
+  const [submittedInquiry, setSubmittedInquiry] =
+    useState<SubmittedInquiry | null>(null);
+  const serviceInputRef = useRef<HTMLInputElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const emailInputRef = useRef<HTMLInputElement>(null);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
+  const messageInputRef = useRef<HTMLTextAreaElement>(null);
+  const successHeadingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    if (status === "success") {
+      successHeadingRef.current?.focus();
+    }
+  }, [status]);
+
+  function focusField(field: FieldName) {
+    window.requestAnimationFrame(() => {
+      const input = {
+        service: serviceInputRef,
+        name: nameInputRef,
+        email: emailInputRef,
+        phone: phoneInputRef,
+        message: messageInputRef,
+      }[field];
+      input.current?.focus();
+    });
+  }
 
   function updateField(name: FieldName, value: string) {
     setValues((current) => ({ ...current, [name]: value }));
     setFieldErrors((current) => ({ ...current, [name]: undefined }));
-    if (
-      status === "server-error" ||
-      status === "rate-limited" ||
-      status === "success"
-    ) {
+    if (status === "server-error" || status === "rate-limited") {
       setStatus("idle");
       setServerMessage("");
     }
+  }
+
+  function validateField(name: FieldName, value: string) {
+    const result = inquirySchema.shape[name].safeParse(value);
+    setFieldErrors((current) => ({
+      ...current,
+      [name]: result.success ? undefined : result.error.issues[0]?.message,
+    }));
+  }
+
+  function handleServiceBlur(event: FocusEvent<HTMLFieldSetElement>) {
+    if (
+      event.relatedTarget instanceof Node &&
+      event.currentTarget.contains(event.relatedTarget)
+    ) {
+      return;
+    }
+    validateField("service", values.service);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -53,12 +116,16 @@ export default function Home() {
     const parsed = inquirySchema.safeParse(values);
     if (!parsed.success) {
       const errors: FieldErrors = {};
-      for (const field of ["name", "email", "phone", "service", "message"] as const) {
+      for (const field of fieldOrder) {
         errors[field] = parsed.error.flatten().fieldErrors[field]?.[0];
       }
       setFieldErrors(errors);
       setStatus("idle");
       setServerMessage("");
+      const firstInvalidField = fieldOrder.find((field) => errors[field]);
+      if (firstInvalidField) {
+        focusField(firstInvalidField);
+      }
       return;
     }
 
@@ -77,7 +144,7 @@ export default function Home() {
       if (response.status === 429) {
         setServerMessage(
           getResponseError(result) ??
-            "Too many inquiries have been sent. Please try again later.",
+            "We’ve received several inquiries recently. Please wait a little while before trying again.",
         );
         setStatus("rate-limited");
         return;
@@ -91,283 +158,439 @@ export default function Home() {
         result.ok !== true
       ) {
         setServerMessage(
-          getResponseError(result) ??
-            "We couldn’t send your inquiry right now. Please try again.",
+          `${getResponseError(result) ?? "We couldn’t send your inquiry right now."} Please try again later.`,
         );
         setStatus("server-error");
         return;
       }
 
+      setPerson(
+        "assignedTo" in result && typeof result.assignedTo === "string"
+          ? result.assignedTo
+          : "Our team",
+      );
+      setSubmittedInquiry({
+        name: parsed.data.name,
+        service: parsed.data.service,
+        message: parsed.data.message,
+      });
       setValues(initialValues);
       setStatus("success");
     } catch {
-      setServerMessage("We couldn’t send your inquiry right now. Please try again.");
+      setServerMessage("We couldn’t send your inquiry. Please try again later.");
       setStatus("server-error");
     }
   }
 
-  function fieldError(name: FieldName) {
-    return fieldErrors[name] ? (
-      <span className="mt-1.5 block text-xs font-medium text-error">
-        {fieldErrors[name]}
-      </span>
-    ) : null;
+  function startAnotherInquiry() {
+    setValues(initialValues);
+    setFieldErrors({});
+    setServerMessage("");
+    setSubmittedInquiry(null);
+    setStatus("idle");
+    focusField("service");
   }
 
-  function getResponseError(result: unknown) {
-    if (
-      typeof result === "object" &&
-      result !== null &&
-      "error" in result &&
-      typeof result.error === "string"
-    ) {
-      return result.error;
-    }
-
-    return null;
-  }
+  const isSuccess = status === "success";
 
   return (
-    <div className="flex min-h-screen flex-col bg-cream text-ink">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-6 sm:px-8 lg:px-10">
-        <a href="/" className="flex items-center gap-3" aria-label="Cedar and Co. home">
-          <span className="flex size-10 items-center justify-center rounded-full bg-teal text-sm font-bold tracking-tight text-cream">
-            C.
+    <>
+      <a className="skip-link" href="#inquiry-form">
+        Skip to the form
+      </a>
+
+      <div className="demo-bar">
+        <div className="site-shell demo-bar-inner">
+          <p>
+            Demo project by Aptaflux. Cedar &amp; Co. is a fictional business. Send
+            a test inquiry to see what the business sees.
+          </p>
+          <a href="#how-it-works">How it works</a>
+        </div>
+      </div>
+
+      <header className="site-header site-shell">
+        <a className="brand-lockup" href="/" aria-label="Cedar & Co. Cleaning home">
+          <span className="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" fill="none">
+              <path
+                d="M8 21c1.2-5.7 4.2-10.2 11-14M10 16c-2.7-.7-4.1-2.3-4.3-4.8 2.8-.2 4.7.7 5.7 2.8m2.8-4.4c-.1-2.7 1-4.6 3.4-5.8 1.2 2.4 1 4.5-.5 6.3m-2.2 4.8c2.6-.7 4.7-.1 6.2 2-2 1.9-4.1 2.4-6.4 1.4"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </span>
-          <span className="text-sm font-bold tracking-tight text-teal">
-            Cedar <span className="font-normal text-muted">&amp; Co.</span>
+          <span className="brand-copy">
+            <span className="brand-name">Cedar &amp; Co.</span>
+            <span className="brand-category">Cleaning</span>
           </span>
         </a>
-        <span className="hidden text-xs font-semibold uppercase tracking-[0.18em] text-muted sm:block">
-          Thoughtful home care
-        </span>
+        <a
+          className="built-by-link"
+          href="https://aptaflux.com"
+          target="_blank"
+          rel="noopener"
+        >
+          Built by Aptaflux
+        </a>
       </header>
 
-      <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 px-5 pb-16 pt-8 sm:px-8 md:grid-cols-[0.9fr_1.1fr] md:gap-16 md:py-16 lg:px-10 lg:gap-24">
-        <section className="max-w-lg">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1.5 text-xs font-semibold text-teal">
-            <span className="size-1.5 rounded-full bg-teal" />
-            A calmer kind of clean
-          </div>
-          <h1 className="max-w-md text-4xl font-semibold leading-[1.12] tracking-[-0.045em] text-teal sm:text-5xl lg:text-6xl">
-            Come home to a little more calm.
-          </h1>
-          <p className="mt-6 max-w-md text-base leading-7 text-muted sm:text-lg sm:leading-8">
-            A fresh space makes room for what matters. Tell us what you need
-            and we’ll be in touch to make a plan that feels right for you.
-          </p>
+      <main>
+        <div className="site-shell">
+          <section className="hero-grid" aria-labelledby="hero-title">
+            <div className="hero-copy">
+              <h1 id="hero-title">Tell us what needs cleaning</h1>
+              <p className="hero-intro">
+                Pick a service, add a few details, and we&apos;ll reply within one
+                business day.
+              </p>
 
-          <div className="mt-10 border-t border-line pt-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted">
-              A simple start
-            </p>
-            <div className="mt-5 flex items-start gap-4">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-teal/10 text-xs font-bold text-teal">
-                01
-              </span>
-              <div>
-                <p className="text-sm font-semibold text-ink">Share a few details</p>
-                <p className="mt-1 text-sm leading-6 text-muted">
-                  Let us know about your space and the service you have in mind.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section
-          aria-labelledby="inquiry-title"
-          className="rounded-3xl border border-line bg-surface p-6 shadow-card sm:p-9"
-        >
-          <div className="mb-7">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal">
-              Let’s get acquainted
-            </p>
-            <h2
-              id="inquiry-title"
-              className="mt-2 text-2xl font-semibold tracking-tight text-ink"
-            >
-              Tell us what you need
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-muted">
-              Fill out the form and we’ll follow up with you soon.
-            </p>
-          </div>
-
-          <form onSubmit={handleSubmit} noValidate className="space-y-5">
-            <div
-              aria-hidden="true"
-              className="absolute -left-[10000px] h-px w-px overflow-hidden"
-            >
-              <label htmlFor="extra_field_7">Leave this field empty</label>
-              <input
-                aria-hidden="true"
-                autoComplete="off"
-                id="extra_field_7"
-                name="extra_field_7"
-                onChange={(event) =>
-                  setValues((current) => ({
-                    ...current,
-                    honeypot: event.target.value,
-                  }))
-                }
-                tabIndex={-1}
-                value={values.honeypot}
-              />
-            </div>
-
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div>
-                <label htmlFor="name" className="text-sm font-semibold text-ink">
-                  Your name
-                </label>
-                <input
-                  autoComplete="name"
-                  className={inputClassName}
-                  id="name"
-                  name="name"
-                  onChange={(event) => updateField("name", event.target.value)}
-                  placeholder="Jane Smith"
-                  aria-describedby={fieldErrors.name ? "name-error" : undefined}
-                  aria-invalid={Boolean(fieldErrors.name)}
-                  required
-                  value={values.name}
-                />
-                {fieldErrors.name && (
-                  <span id="name-error">{fieldError("name")}</span>
-                )}
-              </div>
-
-              <div>
-                <label htmlFor="email" className="text-sm font-semibold text-ink">
-                  Email address
-                </label>
-                <input
-                  autoComplete="email"
-                  className={inputClassName}
-                  id="email"
-                  name="email"
-                  onChange={(event) => updateField("email", event.target.value)}
-                  placeholder="jane@example.com"
-                  type="email"
-                  aria-describedby={fieldErrors.email ? "email-error" : undefined}
-                  aria-invalid={Boolean(fieldErrors.email)}
-                  required
-                  value={values.email}
-                />
-                {fieldErrors.email && (
-                  <span id="email-error">{fieldError("email")}</span>
-                )}
+              <div className="team-list" aria-labelledby="team-title">
+                <h2 id="team-title">Who replies</h2>
+                <div className="team-row">
+                  <span>Home and move-out cleaning</span>
+                  <span>
+                    {TEAM_MEMBERS[ASSIGNED_TO_BY_SERVICE["Home cleaning"]].name}
+                  </span>
+                </div>
+                <div className="team-row">
+                  <span>Office cleaning</span>
+                  <span>
+                    {TEAM_MEMBERS[ASSIGNED_TO_BY_SERVICE["Office cleaning"]].name}
+                  </span>
+                </div>
               </div>
             </div>
 
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div>
-                <label htmlFor="phone" className="text-sm font-semibold text-ink">
-                  Phone <span className="font-normal text-muted">(optional)</span>
-                </label>
-                <input
-                  autoComplete="tel"
-                  className={inputClassName}
-                  id="phone"
-                  name="phone"
-                  onChange={(event) => updateField("phone", event.target.value)}
-                  placeholder="(555) 000-0000"
-                  type="tel"
-                  aria-describedby={fieldErrors.phone ? "phone-error" : undefined}
-                  aria-invalid={Boolean(fieldErrors.phone)}
-                  value={values.phone}
-                />
-                {fieldErrors.phone && (
-                  <span id="phone-error">{fieldError("phone")}</span>
-                )}
-              </div>
-
-              <div>
-                <label htmlFor="service" className="text-sm font-semibold text-ink">
-                  Service
-                </label>
-                <select
-                  className={`${inputClassName} appearance-none`}
-                  id="service"
-                  name="service"
-                  onChange={(event) => updateField("service", event.target.value)}
-                  aria-describedby={fieldErrors.service ? "service-error" : undefined}
-                  aria-invalid={Boolean(fieldErrors.service)}
-                  required
-                  value={values.service}
+            <section className="inquiry-card" aria-label="Send an inquiry">
+              <div
+                className={`form-panel${isSuccess ? " panel-hidden" : ""}`}
+                aria-hidden={isSuccess}
+                inert={isSuccess}
+              >
+                <form
+                  id="inquiry-form"
+                  onSubmit={handleSubmit}
+                  noValidate
+                  className="inquiry-form"
+                  tabIndex={-1}
                 >
-                  <option value="">Choose a service</option>
-                  <option value="Home cleaning">Home cleaning</option>
-                  <option value="Office cleaning">Office cleaning</option>
-                  <option value="Move-out cleaning">Move-out cleaning</option>
-                </select>
-                {fieldErrors.service && (
-                  <span id="service-error">{fieldError("service")}</span>
-                )}
+                  <fieldset
+                    className="service-fieldset"
+                    onBlur={handleServiceBlur}
+                    aria-describedby={fieldErrors.service ? "service-error" : undefined}
+                    aria-invalid={Boolean(fieldErrors.service)}
+                  >
+                    <legend>What do you need cleaned?</legend>
+                    <div className="service-options">
+                      {inquirySchema.shape.service.options.map((service, index) => (
+                        <label className="service-option" key={service}>
+                          <input
+                            ref={index === 0 ? serviceInputRef : undefined}
+                            className="service-radio"
+                            type="radio"
+                            name="service"
+                            value={service}
+                            checked={values.service === service}
+                            onChange={(event) =>
+                              updateField("service", event.target.value)
+                            }
+                            required
+                          />
+                          <span className="service-card">
+                            <span className="service-indicator" aria-hidden="true">
+                              <svg viewBox="0 0 20 20" fill="none">
+                                <path
+                                  d="m5 10 3.2 3.2L15.5 6"
+                                  stroke="currentColor"
+                                  strokeWidth="2"
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                />
+                              </svg>
+                            </span>
+                            <span>{service}</span>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                    {fieldErrors.service && (
+                      <FieldError id="service-error" message={fieldErrors.service ?? ""} />
+                    )}
+                  </fieldset>
+
+                  <div className="field">
+                    <label htmlFor="name">Name</label>
+                    <input
+                      ref={nameInputRef}
+                      autoComplete="name"
+                      className="field-control"
+                      id="name"
+                      name="name"
+                      onBlur={() => validateField("name", values.name)}
+                      onChange={(event) => updateField("name", event.target.value)}
+                      placeholder="Jane Smith"
+                      aria-describedby={fieldErrors.name ? "name-error" : undefined}
+                      aria-invalid={Boolean(fieldErrors.name)}
+                      required
+                      value={values.name}
+                    />
+                    {fieldErrors.name && (
+                      <FieldError id="name-error" message={fieldErrors.name ?? ""} />
+                    )}
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="email">Email</label>
+                    <input
+                      ref={emailInputRef}
+                      autoComplete="email"
+                      className="field-control"
+                      id="email"
+                      name="email"
+                      onBlur={() => validateField("email", values.email)}
+                      onChange={(event) => updateField("email", event.target.value)}
+                      placeholder="jane@example.com"
+                      type="email"
+                      aria-describedby={fieldErrors.email ? "email-error" : undefined}
+                      aria-invalid={Boolean(fieldErrors.email)}
+                      required
+                      value={values.email}
+                    />
+                    {fieldErrors.email && (
+                      <FieldError id="email-error" message={fieldErrors.email ?? ""} />
+                    )}
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="phone">
+                      Phone <span className="optional-label">(optional)</span>
+                    </label>
+                    <input
+                      ref={phoneInputRef}
+                      autoComplete="tel"
+                      className="field-control"
+                      id="phone"
+                      inputMode="tel"
+                      name="phone"
+                      onBlur={() => validateField("phone", values.phone ?? "")}
+                      onChange={(event) => updateField("phone", event.target.value)}
+                      placeholder="555-010-2040"
+                      type="tel"
+                      aria-describedby={fieldErrors.phone ? "phone-error" : undefined}
+                      aria-invalid={Boolean(fieldErrors.phone)}
+                      value={values.phone}
+                    />
+                    {fieldErrors.phone && (
+                      <FieldError id="phone-error" message={fieldErrors.phone ?? ""} />
+                    )}
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="message">Anything we should know?</label>
+                    <textarea
+                      ref={messageInputRef}
+                      className="field-control message-control"
+                      id="message"
+                      name="message"
+                      onBlur={() => validateField("message", values.message)}
+                      onChange={(event) => updateField("message", event.target.value)}
+                      placeholder="A few details about your space"
+                      aria-describedby={fieldErrors.message ? "message-error" : undefined}
+                      aria-invalid={Boolean(fieldErrors.message)}
+                      required
+                      value={values.message}
+                    />
+                    {fieldErrors.message && (
+                      <FieldError id="message-error" message={fieldErrors.message ?? ""} />
+                    )}
+                  </div>
+
+                  <div
+                    aria-hidden="true"
+                    className="honeypot-field"
+                  >
+                    <label htmlFor="extra_field_7">Leave this field empty</label>
+                    <input
+                      autoComplete="off"
+                      id="extra_field_7"
+                      name="extra_field_7"
+                      onChange={(event) =>
+                        setValues((current) => ({
+                          ...current,
+                          honeypot: event.target.value,
+                        }))
+                      }
+                      tabIndex={-1}
+                      value={values.honeypot}
+                    />
+                  </div>
+
+                  {(status === "server-error" || status === "rate-limited") && (
+                    <p className="server-message" role="alert">
+                      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                        <circle
+                          cx="10"
+                          cy="10"
+                          r="8"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                        />
+                        <path
+                          d="M10 6v4.5M10 13.5h.01"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      <span>{serverMessage}</span>
+                    </p>
+                  )}
+
+                  <button
+                    className="submit-button"
+                    disabled={status === "sending"}
+                    type="submit"
+                  >
+                    {status === "sending" ? (
+                      <>
+                        <span className="spinner" aria-hidden="true" />
+                        Sending...
+                      </>
+                    ) : (
+                      "Send inquiry"
+                    )}
+                  </button>
+                </form>
               </div>
-            </div>
 
-            <div>
-              <label htmlFor="message" className="text-sm font-semibold text-ink">
-                How can we help?
-              </label>
-              <textarea
-                className={`${inputClassName} min-h-32 resize-y`}
-                id="message"
-                name="message"
-                onChange={(event) => updateField("message", event.target.value)}
-                placeholder="Tell us a little about your space and what you’re looking for."
-                aria-describedby={fieldErrors.message ? "message-error" : undefined}
-                aria-invalid={Boolean(fieldErrors.message)}
-                required
-                value={values.message}
-              />
-              {fieldErrors.message && (
-                <span id="message-error">{fieldError("message")}</span>
-              )}
-            </div>
+              <div
+                className={`success-panel${isSuccess ? "" : " panel-hidden"}`}
+                aria-hidden={!isSuccess}
+                aria-live="polite"
+                inert={!isSuccess}
+              >
+                <h2 ref={successHeadingRef} tabIndex={-1}>
+                  Inquiry sent
+                </h2>
+                <p className="success-intro">
+                  {person} will reply within one business day.
+                </p>
+                <h3>What happens next</h3>
+                <ol className="success-steps">
+                  <li>
+                    <strong>Saved to the pipeline</strong>
+                    <span>
+                      Your inquiry is in the New column, assigned to {person}.
+                    </span>
+                  </li>
+                  <li>
+                    <strong>{person} is notified</strong>
+                    <span>They get an email with all your details.</span>
+                  </li>
+                  <li>
+                    <strong>24 hours without a reply</strong>
+                    <span>The team gets a reminder.</span>
+                  </li>
+                  <li>
+                    <strong>3 days after a quote</strong>
+                    <span>You get a polite follow-up.</span>
+                  </li>
+                </ol>
+                <details className="email-preview">
+                  <summary>See the confirmation email</summary>
+                  <div className="confirmation-preview">
+                    <p className="preview-subject">
+                      We got your inquiry,{" "}
+                      {submittedInquiry?.name.trim().split(/\s+/)[0] ?? ""}
+                    </p>
+                    <p className="preview-intro">
+                      Thanks for reaching out. Here&apos;s what you shared with us:
+                    </p>
+                    <div className="preview-field">
+                      <strong>Service</strong>
+                      <p>{submittedInquiry?.service}</p>
+                    </div>
+                    <div className="preview-field">
+                      <strong>Your message</strong>
+                      <p className="preview-message">{submittedInquiry?.message}</p>
+                    </div>
+                    <p className="preview-reply">
+                      {person} will reply within one business day.
+                    </p>
+                  </div>
+                </details>
+                <p className="demo-note">
+                  Demo: this is what a customer would receive. Real emails from
+                  this system go to the Aptaflux inbox.
+                </p>
+                <button
+                  className="secondary-button"
+                  onClick={startAnotherInquiry}
+                  type="button"
+                >
+                  Send another inquiry
+                </button>
+              </div>
+            </section>
+          </section>
 
-            <div aria-live="polite" className="min-h-5 text-sm">
-              {status === "success" && (
-                <p className="font-medium text-success">
-                  Thank you — your inquiry has been sent. We’ll be in touch soon.
-                </p>
-              )}
-              {status === "server-error" && (
-                <p className="font-medium text-error">
-                  {serverMessage}
-                </p>
-              )}
-              {status === "rate-limited" && (
-                <p className="font-medium text-error">
-                  {serverMessage}
-                </p>
-              )}
+          <section
+            id="how-it-works"
+            className="how-section"
+            aria-labelledby="how-title"
+          >
+            <h2 id="how-title">What happens behind the form</h2>
+            <div className="how-row">
+              <h3>It lands in a pipeline</h3>
+              <p>Every inquiry is saved and assigned to the right person.</p>
             </div>
-
-            <button
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal px-5 py-3.5 text-sm font-semibold text-cream transition hover:bg-teal-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={status === "sending"}
-              type="submit"
-            >
-              {status === "sending"
-                ? "Sending your inquiry…"
-                : status === "success"
-                  ? "Send another inquiry"
-                  : "Send inquiry"}
-              {status !== "sending" && <span aria-hidden="true">→</span>}
-            </button>
-            <p className="text-center text-xs leading-5 text-muted">
-              We’ll only use your details to respond to your inquiry.
-            </p>
-          </form>
-        </section>
+            <div className="how-row">
+              <h3>The team is told right away</h3>
+              <p>
+                The person who owns that service gets an email with a link to the
+                inquiry.
+              </p>
+            </div>
+            <div className="how-row">
+              <h3>Nothing goes quiet</h3>
+              <p>
+                If an inquiry waits more than a day, the team gets a reminder. A
+                quote with no answer gets a polite follow-up after three days.
+              </p>
+            </div>
+            <div className="closing-row">
+              <h3>Want this for your business?</h3>
+              <a
+                className="business-button"
+                href="https://aptaflux.com/services/business-automation"
+                target="_blank"
+                rel="noopener"
+              >
+                Get this for your business
+                <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+                  <path
+                    d="M5 10h10m-4-4 4 4-4 4"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </a>
+            </div>
+          </section>
+        </div>
       </main>
 
-      <footer className="mx-auto w-full max-w-6xl border-t border-line px-5 py-5 text-center text-xs text-muted sm:px-8 lg:px-10">
-        Demo project by Aptaflux. Not a real business.
+      <footer className="site-footer">
+        <div className="site-shell">
+          <p>Demo project by Aptaflux. Not a real business.</p>
+          <p>Demo: real emails from this system go to the Aptaflux inbox, so nobody receives mail by mistake.</p>
+        </div>
       </footer>
-    </div>
+    </>
   );
 }

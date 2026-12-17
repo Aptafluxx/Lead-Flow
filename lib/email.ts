@@ -30,7 +30,6 @@ export async function sendAndLogEmail({
   toEmail,
   subject,
   html,
-  blockExampleDomain = false,
   claimBeforeSend = false,
 }: SendEmailInput) {
   let status: EmailStatus = "failed";
@@ -72,7 +71,6 @@ export async function sendAndLogEmail({
   try {
     const recipientDomain = toEmail.trim().toLowerCase().split("@").pop();
     if (
-      blockExampleDomain &&
       recipientDomain &&
       (recipientDomain === "example.com" ||
         recipientDomain.endsWith(".example.com"))

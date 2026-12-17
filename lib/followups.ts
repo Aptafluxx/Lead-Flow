@@ -52,14 +52,14 @@ function elapsedTime(since: string, now: number) {
 function emailFrame(content: string) {
   return `<!doctype html>
 <html lang="en">
-  <body style="margin:0;background:#F5F1E8;color:#213638;font-family:Arial,Helvetica,sans-serif;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F5F1E8;padding:32px 16px;">
+  <body style="margin:0;background:#F5F7F4;color:#4F5F57;font-family:Arial,Helvetica,sans-serif;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F5F7F4;padding:32px 16px;">
       <tr><td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#FFFEFA;border:1px solid #E4DFD4;border-radius:20px;">
-          <tr><td style="padding:36px 32px;">
-            <p style="margin:0 0 24px;color:#013B46;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;">Cedar &amp; Co. Cleaning</p>
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#FFFFFF;border:1px solid #D5DED8;border-radius:16px;">
+          <tr><td style="padding:32px;font-family:Arial,Helvetica,sans-serif;color:#4F5F57;">
+            <p style="margin:0 0 24px;color:#1D5A45;font-size:16px;font-weight:700;line-height:1.5;">Cedar &amp; Co.</p>
             ${content}
-            <p style="margin:32px 0 0;padding-top:20px;border-top:1px solid #E4DFD4;color:#64716C;font-size:12px;line-height:1.6;">Demo project by Aptaflux. Not a real business.</p>
+            <p style="margin:32px 0 0;padding-top:20px;border-top:1px solid #D5DED8;color:#4F5F57;font-size:12px;line-height:1.6;">Demo project by Aptaflux. Not a real business.</p>
           </td></tr>
         </table>
       </td></tr>
@@ -78,7 +78,7 @@ function dashboardUrl(inquiryId: string) {
 }
 
 function dashboardButton(inquiryId: string) {
-  return `<p style="margin:28px 0 0;"><a href="${escapeHtml(dashboardUrl(inquiryId))}" style="display:inline-block;padding:13px 20px;border-radius:10px;background:#013B46;color:#F5F1E8;font-size:14px;font-weight:700;text-decoration:none;">Open in LeadFlow</a></p>`;
+  return `<p style="margin:28px 0 0;"><a href="${escapeHtml(dashboardUrl(inquiryId))}" style="display:inline-block;height:44px;min-height:44px;padding:0 20px;border-radius:8px;background:#1D5A45;color:#FFFFFF;font-size:14px;font-weight:700;line-height:44px;text-decoration:none;">Open in LeadFlow</a></p>`;
 }
 
 function overdueReminderHtml(
@@ -86,11 +86,11 @@ function overdueReminderHtml(
   waitingTime: string,
 ) {
   return emailFrame(`
-    <h1 style="margin:0 0 16px;color:#013B46;font-size:24px;line-height:1.3;">No reply yet: ${escapeHtml(inquiry.name)} has been waiting ${escapeHtml(waitingTime)}</h1>
-    <p style="margin:0 0 8px;color:#213638;font-size:14px;"><strong>Service</strong></p>
-    <p style="margin:0 0 20px;color:#536663;font-size:14px;line-height:1.6;">${escapeHtml(inquiry.service)}</p>
-    <p style="margin:0 0 8px;color:#213638;font-size:14px;"><strong>Message preview</strong></p>
-    <p style="margin:0;color:#536663;font-size:14px;line-height:1.7;">${escapeHtml(inquiry.message.slice(0, 180))}${inquiry.message.length > 180 ? "…" : ""}</p>
+    <h1 style="margin:0 0 16px;color:#14221C;font-size:24px;line-height:1.3;">No reply yet: ${escapeHtml(inquiry.name)} has been waiting ${escapeHtml(waitingTime)}</h1>
+    <p style="margin:0 0 8px;color:#14221C;font-size:14px;"><strong>Service</strong></p>
+    <p style="margin:0 0 20px;color:#4F5F57;font-size:14px;line-height:1.6;">${escapeHtml(inquiry.service)}</p>
+    <p style="margin:0 0 8px;color:#14221C;font-size:14px;"><strong>Message preview</strong></p>
+    <p style="margin:0;color:#4F5F57;font-size:14px;line-height:1.7;">${escapeHtml(inquiry.message.slice(0, 180))}${inquiry.message.length > 180 ? "…" : ""}</p>
     ${dashboardButton(inquiry.id)}
   `);
 }
@@ -100,10 +100,10 @@ function quoteFollowupHtml(
   assignedPerson: string,
 ) {
   return emailFrame(`
-    <h1 style="margin:0 0 16px;color:#013B46;font-size:24px;line-height:1.3;">Just checking in on your quote</h1>
-    <p style="margin:0;color:#536663;font-size:15px;line-height:1.7;">Hi ${escapeHtml(inquiry.name.split(/\s+/)[0])},</p>
-    <p style="margin:16px 0 0;color:#536663;font-size:15px;line-height:1.7;">I wanted to follow up on your ${escapeHtml(inquiry.service.toLowerCase())} quote. Please reply if you have any questions — I’d be happy to help.</p>
-    <p style="margin:20px 0 0;color:#536663;font-size:14px;line-height:1.7;">Warmly,<br>${escapeHtml(assignedPerson)}<br>Cedar &amp; Co. Cleaning</p>
+    <h1 style="margin:0 0 16px;color:#14221C;font-size:24px;line-height:1.3;">Just checking in on your quote</h1>
+    <p style="margin:0;color:#4F5F57;font-size:15px;line-height:1.7;">Hi ${escapeHtml(inquiry.name.split(/\s+/)[0])},</p>
+    <p style="margin:16px 0 0;color:#4F5F57;font-size:15px;line-height:1.7;">I wanted to follow up on your ${escapeHtml(inquiry.service.toLowerCase())} quote. Please reply if you have any questions — I’d be happy to help.</p>
+    <p style="margin:20px 0 0;color:#4F5F57;font-size:14px;line-height:1.7;">Warmly,<br>${escapeHtml(assignedPerson)}<br>Cedar &amp; Co. Cleaning</p>
   `);
 }
 

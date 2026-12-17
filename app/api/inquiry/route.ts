@@ -47,16 +47,16 @@ function messageHtml(message: string) {
 function emailFrame(content: string) {
   return `<!doctype html>
 <html lang="en">
-  <body style="margin:0;background:#F5F1E8;color:#213638;font-family:Arial,Helvetica,sans-serif;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F5F1E8;padding:32px 16px;">
+  <body style="margin:0;background:#F5F7F4;color:#4F5F57;font-family:Arial,Helvetica,sans-serif;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F5F7F4;padding:32px 16px;">
       <tr>
         <td align="center">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#FFFEFA;border:1px solid #E4DFD4;border-radius:20px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#FFFFFF;border:1px solid #D5DED8;border-radius:16px;">
             <tr>
-              <td style="padding:36px 32px;">
-                <p style="margin:0 0 24px;color:#013B46;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;">Cedar &amp; Co. Cleaning</p>
+              <td style="padding:32px;font-family:Arial,Helvetica,sans-serif;color:#4F5F57;">
+                <p style="margin:0 0 24px;color:#1D5A45;font-size:16px;font-weight:700;line-height:1.5;">Cedar &amp; Co.</p>
                 ${content}
-                <p style="margin:32px 0 0;padding-top:20px;border-top:1px solid #E4DFD4;color:#64716C;font-size:12px;line-height:1.6;">Demo project by Aptaflux. Not a real business.</p>
+                <p style="margin:32px 0 0;padding-top:20px;border-top:1px solid #D5DED8;color:#4F5F57;font-size:12px;line-height:1.6;">Demo project by Aptaflux. Not a real business.</p>
               </td>
             </tr>
           </table>
@@ -74,13 +74,13 @@ function confirmationHtml(
   assignedTo: string,
 ) {
   return emailFrame(`
-    <h1 style="margin:0 0 16px;color:#013B46;font-size:26px;line-height:1.25;">We got your inquiry, ${escapeHtml(firstName)}</h1>
-    <p style="margin:0 0 20px;color:#536663;font-size:15px;line-height:1.7;">Thanks for reaching out. Here’s what you shared with us:</p>
-    <p style="margin:0 0 8px;color:#213638;font-size:14px;"><strong>Service</strong></p>
-    <p style="margin:0 0 20px;color:#536663;font-size:14px;line-height:1.6;">${escapeHtml(service)}</p>
-    <p style="margin:0 0 8px;color:#213638;font-size:14px;"><strong>Your message</strong></p>
-    <p style="margin:0;color:#536663;font-size:14px;line-height:1.7;">${messageHtml(message)}</p>
-    <p style="margin:24px 0 0;color:#536663;font-size:14px;line-height:1.7;">${escapeHtml(assignedTo)} will reply within one business day.</p>
+    <h1 style="margin:0 0 16px;color:#14221C;font-size:26px;line-height:1.25;">We got your inquiry, ${escapeHtml(firstName)}</h1>
+    <p style="margin:0 0 20px;color:#4F5F57;font-size:15px;line-height:1.7;">Thanks for reaching out. Here’s what you shared with us:</p>
+    <p style="margin:0 0 8px;color:#14221C;font-size:14px;"><strong>Service</strong></p>
+    <p style="margin:0 0 20px;color:#4F5F57;font-size:14px;line-height:1.6;">${escapeHtml(service)}</p>
+    <p style="margin:0 0 8px;color:#14221C;font-size:14px;"><strong>Your message</strong></p>
+    <p style="margin:0;color:#4F5F57;font-size:14px;line-height:1.7;">${messageHtml(message)}</p>
+    <p style="margin:24px 0 0;color:#4F5F57;font-size:14px;line-height:1.7;">${escapeHtml(assignedTo)} will reply within one business day.</p>
   `);
 }
 
@@ -114,17 +114,17 @@ function notificationHtml(
   }
 
   return emailFrame(`
-    <h1 style="margin:0 0 24px;color:#013B46;font-size:26px;line-height:1.25;">New cleaning inquiry</h1>
+    <h1 style="margin:0 0 24px;color:#14221C;font-size:26px;line-height:1.25;">New cleaning inquiry</h1>
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
-      <tr><td style="padding:10px 0;border-bottom:1px solid #E4DFD4;color:#64716C;font-size:13px;">Name</td><td style="padding:10px 0;border-bottom:1px solid #E4DFD4;color:#213638;font-size:13px;text-align:right;">${escapeHtml(inquiry.name)}</td></tr>
-      <tr><td style="padding:10px 0;border-bottom:1px solid #E4DFD4;color:#64716C;font-size:13px;">Service</td><td style="padding:10px 0;border-bottom:1px solid #E4DFD4;color:#213638;font-size:13px;text-align:right;">${escapeHtml(inquiry.service)}</td></tr>
-      <tr><td style="padding:10px 0;border-bottom:1px solid #E4DFD4;color:#64716C;font-size:13px;">Email</td><td style="padding:10px 0;border-bottom:1px solid #E4DFD4;color:#213638;font-size:13px;text-align:right;">${escapeHtml(inquiry.email)}</td></tr>
-      <tr><td style="padding:10px 0;border-bottom:1px solid #E4DFD4;color:#64716C;font-size:13px;">Phone</td><td style="padding:10px 0;border-bottom:1px solid #E4DFD4;color:#213638;font-size:13px;text-align:right;">${escapeHtml(inquiry.phone || "Not provided")}</td></tr>
+      <tr><td style="padding:10px 0;border-bottom:1px solid #D5DED8;color:#4F5F57;font-size:13px;">Name</td><td style="padding:10px 0;border-bottom:1px solid #D5DED8;color:#4F5F57;font-size:13px;text-align:right;">${escapeHtml(inquiry.name)}</td></tr>
+      <tr><td style="padding:10px 0;border-bottom:1px solid #D5DED8;color:#4F5F57;font-size:13px;">Service</td><td style="padding:10px 0;border-bottom:1px solid #D5DED8;color:#4F5F57;font-size:13px;text-align:right;">${escapeHtml(inquiry.service)}</td></tr>
+      <tr><td style="padding:10px 0;border-bottom:1px solid #D5DED8;color:#4F5F57;font-size:13px;">Email</td><td style="padding:10px 0;border-bottom:1px solid #D5DED8;color:#4F5F57;font-size:13px;text-align:right;">${escapeHtml(inquiry.email)}</td></tr>
+      <tr><td style="padding:10px 0;border-bottom:1px solid #D5DED8;color:#4F5F57;font-size:13px;">Phone</td><td style="padding:10px 0;border-bottom:1px solid #D5DED8;color:#4F5F57;font-size:13px;text-align:right;">${escapeHtml(inquiry.phone || "Not provided")}</td></tr>
     </table>
-    <p style="margin:24px 0 8px;color:#213638;font-size:14px;font-weight:700;">Message</p>
-    <p style="margin:0;color:#536663;font-size:14px;line-height:1.7;">${messageHtml(inquiry.message)}</p>
+    <p style="margin:24px 0 8px;color:#14221C;font-size:14px;font-weight:700;">Message</p>
+    <p style="margin:0;color:#4F5F57;font-size:14px;line-height:1.7;">${messageHtml(inquiry.message)}</p>
     <p style="margin:28px 0 0;">
-      <a href="${escapeHtml(inquiryUrl)}" style="display:inline-block;padding:13px 20px;border-radius:10px;background:#013B46;color:#F5F1E8;font-size:14px;font-weight:700;text-decoration:none;">Open in LeadFlow</a>
+      <a href="${escapeHtml(inquiryUrl)}" style="display:inline-block;height:44px;min-height:44px;padding:0 20px;border-radius:8px;background:#1D5A45;color:#FFFFFF;font-size:14px;font-weight:700;line-height:44px;text-decoration:none;">Open in LeadFlow</a>
     </p>
   `);
 }
@@ -276,14 +276,18 @@ export async function POST(request: Request) {
     overrideTo ? `[To: ${assignee.name}] ` : ""
   }New cleaning inquiry from ${inquiry.name}`;
   const firstName = inquiry.name.trim().split(/\s+/)[0];
+  const confirmationRecipient = overrideTo || inquiry.email;
+  const confirmationSubject = `${
+    overrideTo ? `[To: ${inquiry.name}] ` : ""
+  }We got your inquiry, ${firstName}`;
 
   const emailJobs = [
     () =>
       sendAndLogEmail({
         inquiryId,
         kind: "confirmation",
-        toEmail: inquiry.email,
-        subject: `We got your inquiry, ${firstName}`,
+        toEmail: confirmationRecipient,
+        subject: confirmationSubject,
         html: confirmationHtml(
           firstName,
           inquiry.service,
@@ -322,5 +326,5 @@ export async function POST(request: Request) {
     }
   }
 
-  return Response.json({ ok: true });
+  return Response.json({ ok: true, assignedTo: assignee.name });
 }
