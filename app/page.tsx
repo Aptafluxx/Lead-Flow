@@ -202,8 +202,8 @@ export default function Home() {
       <div className="demo-bar">
         <div className="site-shell demo-bar-inner">
           <p>
-            Demo project by Aptaflux. Cedar &amp; Co. is a fictional business. Send
-            a test inquiry to see what the business sees.
+            Cedar &amp; Co. is a fictional business. Send an inquiry to see what
+            happens next.
           </p>
           <a href="#how-it-works">How it works</a>
         </div>
@@ -523,8 +523,8 @@ export default function Home() {
                   </div>
                 </details>
                 <p className="demo-note">
-                  Demo: this is what a customer would receive. Real emails from
-                  this system go to the Aptaflux inbox.
+                  This is what a customer would receive. In this version, emails
+                  go to the Aptaflux inbox.
                 </p>
                 <button
                   className="secondary-button"
@@ -587,8 +587,7 @@ export default function Home() {
 
       <footer className="site-footer">
         <div className="site-shell">
-          <p>Demo project by Aptaflux. Not a real business.</p>
-          <p>Demo: real emails from this system go to the Aptaflux inbox, so nobody receives mail by mistake.</p>
+          <p>A portfolio project by Aptaflux.</p>
         </div>
       </footer>
     </>

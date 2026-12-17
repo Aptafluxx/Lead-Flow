@@ -59,7 +59,7 @@ function emailFrame(content: string) {
           <tr><td style="padding:32px;font-family:Arial,Helvetica,sans-serif;color:#4F5F57;">
             <p style="margin:0 0 24px;color:#1D5A45;font-size:16px;font-weight:700;line-height:1.5;">Cedar &amp; Co.</p>
             ${content}
-            <p style="margin:32px 0 0;padding-top:20px;border-top:1px solid #D5DED8;color:#4F5F57;font-size:12px;line-height:1.6;">Demo project by Aptaflux. Not a real business.</p>
+            <p style="margin:32px 0 0;padding-top:20px;border-top:1px solid #D5DED8;color:#4F5F57;font-size:12px;line-height:1.6;">A portfolio project by Aptaflux. Not a real business.</p>
           </td></tr>
         </table>
       </td></tr>

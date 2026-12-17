@@ -16,7 +16,7 @@ const figtree = Figtree({
 });
 
 export const metadata: Metadata = {
-  title: "Cedar & Co. Cleaning | LeadFlow demo by Aptaflux",
+  title: "Cedar & Co. Cleaning | Built by Aptaflux",
   description:
     "Try a cleaning inquiry demo for Cedar & Co., a fictional business built by Aptaflux.",
   robots: {
