@@ -50,7 +50,8 @@ p {
 a,
 button,
 input,
-textarea {
+textarea,
+select {
   font: inherit;
 }
 
@@ -67,6 +68,7 @@ a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
+select:focus-visible,
 summary:focus-visible,
 .service-radio:focus-visible + .service-card,
 .inquiry-form:focus-visible {
@@ -698,6 +700,26 @@ summary:focus-visible,
   padding-block: 24px 32px;
 }
 
+.admin-shell :is(a, button, input, select, textarea, article) {
+  transition: color 150ms, background-color 150ms, border-color 150ms;
+}
+
+.admin-column {
+  min-height: 160px;
+  background-color: color-mix(in srgb, var(--tint) 48%, transparent);
+}
+
+.admin-board-grid {
+  align-items: start;
+}
+
+@media (min-width: 768px) {
+  .admin-stat + .admin-stat {
+    border-left: 1px solid var(--line);
+    padding-left: 1.25rem;
+  }
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -816,6 +838,6 @@ summary:focus-visible,
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition: none !important;
   }
 }

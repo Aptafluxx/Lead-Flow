@@ -13,13 +13,13 @@ export function LoginForm() {
       <div>
         <label
           htmlFor="password"
-          className="text-sm font-semibold text-ink"
+          className="text-base font-semibold text-ink"
         >
-          Admin password
+          Password
         </label>
         <input
           autoComplete="current-password"
-          className="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink outline-none transition placeholder:text-muted focus:border-teal focus:ring-2 focus:ring-teal/15"
+          className="mt-2 min-h-12 w-full rounded-lg border border-line bg-surface px-4 text-base text-ink placeholder:text-muted"
           id="password"
           name="password"
           required
@@ -30,14 +30,18 @@ export function LoginForm() {
 
       <div aria-live="polite" className="min-h-5 text-sm">
         {state.error && (
-          <p id="login-error" className="font-medium text-error">
-            {state.error}
+          <p id="login-error" className="flex items-start gap-2 font-medium text-danger">
+            <svg aria-hidden="true" className="mt-1 size-5 shrink-0" viewBox="0 0 20 20" fill="none">
+              <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.6" />
+              <path d="M10 6v4.5M10 13.5h.01" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+            <span>{state.error}</span>
           </p>
         )}
       </div>
 
       <button
-        className="w-full rounded-xl bg-teal px-5 py-3.5 text-sm font-semibold text-cream transition hover:bg-teal-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal disabled:cursor-not-allowed disabled:opacity-60"
+        className="min-h-11 w-full rounded-lg bg-brand px-5 text-base font-semibold text-brand-ink hover:bg-ink disabled:cursor-not-allowed disabled:opacity-60"
         disabled={isPending}
         type="submit"
       >

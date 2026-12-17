@@ -1,7 +1,8 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { AdminHeader } from "@/app/admin/components/admin-header";
 import { RunFollowupsButton } from "@/app/admin/components/run-followups-button";
-import { StageMenu } from "@/app/admin/components/stage-menu";
+import { StageQuickAction } from "@/app/admin/components/stage-menu";
 import { requireAdminSession } from "@/lib/auth";
 import type { InquiryRecord } from "@/lib/database.types";
 import {
@@ -12,6 +13,10 @@ import { createSupabaseAdminClient } from "@/lib/supabase";
 import { timeAgo } from "@/lib/time";
 
 const overdueThresholdMs = 24 * 60 * 60 * 1000;
+
+export const metadata: Metadata = {
+  title: "Inquiry pipeline | LeadFlow",
+};
 
 export default async function AdminDashboardPage() {
   await requireAdminSession();
@@ -52,48 +57,45 @@ export default async function AdminDashboardPage() {
   ).length;
 
   return (
-    <div className="min-h-screen bg-cream text-ink">
+    <div className="admin-shell min-h-screen bg-bg text-ink">
       <AdminHeader />
       <main className="mx-auto max-w-7xl px-5 pb-12 sm:px-8 lg:px-10">
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-5">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal">
-              Cedar &amp; Co. Cleaning
-            </p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">
+            <h1 className="text-4xl font-semibold tracking-tight text-ink">
               Inquiry pipeline
             </h1>
-            <p className="mt-2 text-sm text-muted">
-              Keep every conversation moving, one thoughtful step at a time.
+            <p className="mt-2 text-base text-muted">
+              Every inquiry, and what happens next.
             </p>
           </div>
-          <RunFollowupsButton />
+          <RunFollowupsButton
+            lastRun={
+              latestFollowup?.created_at
+                ? timeAgo(latestFollowup.created_at, now)
+                : "Not run yet"
+            }
+          />
         </div>
 
         <section
           aria-label="Pipeline summary"
-          className="mb-3 grid grid-cols-2 gap-3 sm:grid-cols-4"
+          className="mb-8 grid grid-cols-2 border-y border-line md:grid-cols-4"
         >
-          <SummaryCard label="Total inquiries" value={currentInquiries.length} />
-          <SummaryCard
+          <SummaryStat label="Total inquiries" value={currentInquiries.length} />
+          <SummaryStat
             label="New"
             value={currentInquiries.filter((inquiry) => inquiry.stage === "new").length}
           />
-          <SummaryCard label="Overdue" value={overdueCount} isOverdue />
-          <SummaryCard
+          <SummaryStat label="Overdue" value={overdueCount} isOverdue />
+          <SummaryStat
             label="Booked"
             value={currentInquiries.filter((inquiry) => inquiry.stage === "booked").length}
           />
         </section>
-        <p className="mb-6 text-xs text-muted">
-          Last follow-up run:{" "}
-          {latestFollowup?.created_at
-            ? timeAgo(latestFollowup.created_at, now)
-            : "Not run yet"}
-        </p>
 
-        <div className="-mx-5 overflow-x-auto px-5 pb-5 sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10">
-          <div className="grid w-max grid-flow-col auto-cols-[minmax(252px,1fr)] gap-4 xl:w-full xl:grid-flow-row xl:grid-cols-5 xl:auto-cols-auto">
+        <div className="-mx-5 snap-x snap-mandatory overflow-x-auto px-5 pb-5 sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10 xl:snap-none">
+          <div className="admin-board-grid grid w-max grid-flow-col auto-cols-[85vw] gap-4 md:auto-cols-[280px] xl:w-full xl:grid-flow-row xl:grid-cols-5 xl:auto-cols-auto">
             {INQUIRY_STAGES.map((stage) => {
               const stageInquiries = currentInquiries
                 .filter((inquiry) => inquiry.stage === stage)
@@ -104,24 +106,28 @@ export default async function AdminDashboardPage() {
               return (
                 <section
                   aria-labelledby={`stage-${stage}`}
-                  className="min-w-0"
+                  className="admin-column min-w-0 snap-start rounded-xl p-3"
                   key={stage}
                 >
-                  <div className="mb-3 flex items-center justify-between px-1">
+                  <div className="mb-3 flex min-h-11 items-center gap-2 px-1">
+                    <span
+                      aria-hidden="true"
+                      className={`size-2.5 shrink-0 rounded-full ${stageDotClass[stage]}`}
+                    />
                     <h2
-                      className="text-sm font-semibold text-ink"
+                      className="text-base font-semibold text-ink"
                       id={`stage-${stage}`}
                     >
                       {INQUIRY_STAGE_LABELS[stage]}
                     </h2>
-                    <span className="rounded-full bg-teal/10 px-2 py-0.5 text-xs font-semibold text-teal">
+                    <span className="text-base font-medium text-muted">
                       {stageInquiries.length}
                     </span>
                   </div>
                   <div className="space-y-3">
                     {stageInquiries.length === 0 ? (
-                      <p className="rounded-2xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
-                        Nothing here
+                      <p className="rounded-lg border border-dashed border-line bg-surface px-4 py-8 text-center text-base text-muted">
+                        Nothing here yet
                       </p>
                     ) : (
                       stageInquiries.map((inquiry) => (
@@ -148,7 +154,15 @@ export default async function AdminDashboardPage() {
   );
 }
 
-function SummaryCard({
+const stageDotClass: Record<(typeof INQUIRY_STAGES)[number], string> = {
+  new: "bg-brand",
+  contacted: "bg-muted",
+  quote_sent: "bg-ink",
+  booked: "bg-brand",
+  lost: "bg-line",
+};
+
+function SummaryStat({
   label,
   value,
   isOverdue = false,
@@ -158,11 +172,11 @@ function SummaryCard({
   isOverdue?: boolean;
 }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface px-4 py-3.5">
-      <p className="text-xs font-medium text-muted">{label}</p>
+    <div className="admin-stat flex min-h-24 flex-col justify-center border-b border-line px-4 py-3 first:pl-0 odd:border-r md:border-b-0 md:odd:border-r-0">
+      <p className="text-base font-medium text-muted">{label}</p>
       <p
-        className={`mt-1 text-2xl font-semibold tracking-tight ${
-          isOverdue && value > 0 ? "text-error" : "text-teal"
+        className={`mt-1 font-heading text-[28px] font-semibold leading-none tabular-nums ${
+          isOverdue && value > 0 ? "text-danger" : "text-brand"
         }`}
       >
         {value}
@@ -181,26 +195,29 @@ function InquiryCard({
   overdue: boolean;
 }) {
   return (
-    <article className="overflow-hidden rounded-2xl border border-line bg-surface transition hover:border-teal/40">
-      <Link
-        className="block p-4 pb-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-teal"
-        href={`/admin/inquiries/${encodeURIComponent(inquiry.id)}`}
-      >
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h3 className="truncate text-sm font-semibold text-ink">
-              {inquiry.name}
+    <article className="admin-card flex min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-surface">
+      <div className="flex flex-1 flex-col p-4">
+        <div className="min-w-0">
+          <div className="flex min-w-0 items-center gap-2">
+            <h3 className="min-w-0 flex-1 text-base font-semibold text-ink">
+              <Link
+                className="inline-flex min-h-11 w-full min-w-0 items-center truncate underline-offset-4 hover:text-brand hover:underline"
+                href={`/admin/inquiries/${encodeURIComponent(inquiry.id)}`}
+                title={inquiry.name}
+              >
+                {inquiry.name}
+              </Link>
             </h3>
-            <p className="mt-1 truncate text-xs text-muted">{inquiry.service}</p>
+            {overdue && (
+              <span className="shrink-0 whitespace-nowrap rounded-full border border-danger px-2 py-0.5 text-[13px] font-semibold leading-[18px] text-danger">
+                Overdue
+              </span>
+            )}
           </div>
-          {overdue && (
-            <span className="shrink-0 rounded-full bg-error-soft px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-error">
-              Overdue
-            </span>
-          )}
+          <p className="mt-1 truncate text-sm text-muted">{inquiry.service}</p>
         </div>
-        <div className="mt-4 flex items-center justify-between gap-2 text-xs">
-          <span className="truncate font-medium text-teal">
+        <div className="mt-3 flex items-center justify-between gap-2 text-sm">
+          <span className="truncate font-medium text-muted">
             {inquiry.assigned_to ?? "Unassigned"}
           </span>
           <time
@@ -212,14 +229,14 @@ function InquiryCard({
           </time>
         </div>
         <p
-          className="mt-3 line-clamp-1 text-xs leading-5 text-muted"
+          className="mt-3 min-w-0 truncate text-sm leading-5 text-muted"
           title={inquiry.message}
         >
           {inquiry.message}
         </p>
-      </Link>
-      <div className="border-t border-line px-3 py-2.5">
-        <StageMenu inquiryId={inquiry.id} currentStage={inquiry.stage} />
+      </div>
+      <div className="border-t border-line p-3">
+        <StageQuickAction inquiryId={inquiry.id} currentStage={inquiry.stage} />
       </div>
     </article>
   );

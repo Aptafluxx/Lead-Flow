@@ -8,7 +8,7 @@ import {
 
 const initialState: RunFollowupsState = {};
 
-export function RunFollowupsButton() {
+export function RunFollowupsButton({ lastRun }: { lastRun: string }) {
   const [state, formAction, isPending] = useActionState(
     runFollowupsNow,
     initialState,
@@ -23,7 +23,7 @@ export function RunFollowupsButton() {
     <div className="flex flex-col items-start gap-2 sm:items-end">
       <form action={formAction}>
         <button
-          className="rounded-full bg-teal px-4 py-2.5 text-sm font-semibold text-cream transition hover:bg-teal-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal disabled:cursor-not-allowed disabled:opacity-60"
+          className="min-h-11 rounded-full bg-brand px-5 text-base font-semibold text-brand-ink hover:bg-ink disabled:cursor-not-allowed disabled:opacity-60"
           disabled={isPending}
           type="submit"
         >
@@ -32,12 +32,13 @@ export function RunFollowupsButton() {
       </form>
       <p
         aria-live="polite"
-        className={`min-h-5 text-xs ${
-          state.error ? "text-error" : "text-muted"
+        className={`min-h-5 text-sm ${
+          state.error ? "text-danger" : "text-muted"
         }`}
       >
         {result}
       </p>
+      <p className="text-sm text-muted">Last follow-up run: {lastRun}</p>
     </div>
   );
 }
