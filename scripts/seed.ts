@@ -86,7 +86,7 @@ const demoInquiries: Array<{
     service: "Home cleaning",
     stage: "quote_sent",
     message: "Thanks for the estimate. I am reviewing the dates.",
-    ageInDays: 1.2,
+    ageInDays: 4.2,
   },
   {
     name: "River Sample",
@@ -95,7 +95,7 @@ const demoInquiries: Array<{
     service: "Office cleaning",
     stage: "quote_sent",
     message: "Could you include the meeting rooms in the quote?",
-    ageInDays: 3,
+    ageInDays: 4.5,
   },
   {
     name: "Skyler Example",

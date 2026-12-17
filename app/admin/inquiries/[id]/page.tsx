@@ -126,7 +126,11 @@ export default async function InquiryDetailPage({
                     <span className="font-medium text-ink">
                       {activity.kind === "confirmation"
                         ? "Confirmation email"
-                        : "Team notification"}{" "}
+                        : activity.kind === "team_notification"
+                          ? "Team notification"
+                          : activity.kind === "overdue_reminder"
+                            ? "Overdue reminder"
+                            : "Quote follow-up"}{" "}
                       {activity.status}
                     </span>
                     <span className="mt-1 block break-all text-xs text-muted">

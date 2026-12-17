@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdminSession } from "@/lib/auth";
+import { runFollowups } from "@/lib/followups";
+import type { FollowupSummary } from "@/lib/followups";
 import { INQUIRY_STAGES } from "@/lib/inquiry-stages";
 import { createSupabaseAdminClient } from "@/lib/supabase";
 import {
@@ -15,6 +17,30 @@ const stageChangeSchema = z.object({
   id: z.string().min(1).max(100),
   stage: z.enum(INQUIRY_STAGES),
 });
+
+export type RunFollowupsState = {
+  summary?: FollowupSummary;
+  error?: string;
+};
+
+export async function runFollowupsNow(
+  _previousState: RunFollowupsState,
+  _formData: FormData,
+): Promise<RunFollowupsState> {
+  await requireAdminSession();
+
+  try {
+    const summary = await runFollowups();
+    revalidatePath("/admin");
+    return { summary };
+  } catch (error) {
+    console.error(
+      "Failed to run follow-ups from admin:",
+      error instanceof Error ? error.message : "Unknown follow-up error.",
+    );
+    return { error: "Follow-ups could not be run. Please try again." };
+  }
+}
 
 export async function updateInquiryStage(formData: FormData) {
   await requireAdminSession();

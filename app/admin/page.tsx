@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AdminHeader } from "@/app/admin/components/admin-header";
+import { RunFollowupsButton } from "@/app/admin/components/run-followups-button";
 import { StageMenu } from "@/app/admin/components/stage-menu";
 import { requireAdminSession } from "@/lib/auth";
 import type { InquiryRecord } from "@/lib/database.types";
@@ -15,17 +16,36 @@ const overdueThresholdMs = 24 * 60 * 60 * 1000;
 export default async function AdminDashboardPage() {
   await requireAdminSession();
 
-  const { data: inquiries, error } = await createSupabaseAdminClient()
-    .from("inquiries")
-    .select("*")
-    .order("created_at", { ascending: false });
+  const supabase = createSupabaseAdminClient();
+  const [
+    { data: inquiries, error },
+    { data: latestFollowup, error: followupError },
+  ] = await Promise.all([
+    supabase
+      .from("inquiries")
+      .select("*")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("email_log")
+      .select("created_at")
+      .in("kind", ["overdue_reminder", "quote_followup"])
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
+
+  if (followupError) {
+    throw new Error(`Unable to load follow-up activity: ${followupError.message}`);
+  }
 
   if (error) {
     throw new Error(`Unable to load inquiry pipeline: ${error.message}`);
   }
 
+  const currentInquiries = inquiries;
+
   const now = Date.now();
-  const overdueCount = inquiries.filter(
+  const overdueCount = currentInquiries.filter(
     (inquiry) =>
       inquiry.stage === "new" &&
       now - Date.parse(inquiry.created_at) > overdueThresholdMs,
@@ -35,38 +55,47 @@ export default async function AdminDashboardPage() {
     <div className="min-h-screen bg-cream text-ink">
       <AdminHeader />
       <main className="mx-auto max-w-7xl px-5 pb-12 sm:px-8 lg:px-10">
-        <div className="mb-7">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal">
-            Cedar &amp; Co. Cleaning
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">
-            Inquiry pipeline
-          </h1>
-          <p className="mt-2 text-sm text-muted">
-            Keep every conversation moving, one thoughtful step at a time.
-          </p>
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-5">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal">
+              Cedar &amp; Co. Cleaning
+            </p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">
+              Inquiry pipeline
+            </h1>
+            <p className="mt-2 text-sm text-muted">
+              Keep every conversation moving, one thoughtful step at a time.
+            </p>
+          </div>
+          <RunFollowupsButton />
         </div>
 
         <section
           aria-label="Pipeline summary"
-          className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4"
+          className="mb-3 grid grid-cols-2 gap-3 sm:grid-cols-4"
         >
-          <SummaryCard label="Total inquiries" value={inquiries.length} />
+          <SummaryCard label="Total inquiries" value={currentInquiries.length} />
           <SummaryCard
             label="New"
-            value={inquiries.filter((inquiry) => inquiry.stage === "new").length}
+            value={currentInquiries.filter((inquiry) => inquiry.stage === "new").length}
           />
           <SummaryCard label="Overdue" value={overdueCount} isOverdue />
           <SummaryCard
             label="Booked"
-            value={inquiries.filter((inquiry) => inquiry.stage === "booked").length}
+            value={currentInquiries.filter((inquiry) => inquiry.stage === "booked").length}
           />
         </section>
+        <p className="mb-6 text-xs text-muted">
+          Last follow-up run:{" "}
+          {latestFollowup?.created_at
+            ? timeAgo(latestFollowup.created_at, now)
+            : "Not run yet"}
+        </p>
 
         <div className="-mx-5 overflow-x-auto px-5 pb-5 sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10">
           <div className="grid w-max grid-flow-col auto-cols-[minmax(252px,1fr)] gap-4 xl:w-full xl:grid-flow-row xl:grid-cols-5 xl:auto-cols-auto">
             {INQUIRY_STAGES.map((stage) => {
-              const stageInquiries = inquiries
+              const stageInquiries = currentInquiries
                 .filter((inquiry) => inquiry.stage === stage)
                 .sort((first, second) =>
                   compareInquiries(first, second, stage, now),
