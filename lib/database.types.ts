@@ -90,6 +90,24 @@ export type Database = {
         };
         Relationships: [];
       };
+      login_attempts: {
+        Row: {
+          id: string;
+          created_at: string;
+          ip_hash: string;
+        };
+        Insert: {
+          id?: string;
+          created_at?: string;
+          ip_hash: string;
+        };
+        Update: {
+          id?: string;
+          created_at?: string;
+          ip_hash?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
