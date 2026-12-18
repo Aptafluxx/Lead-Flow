@@ -1,67 +1,100 @@
 # LeadFlow
 
-LeadFlow is a demo inquiry form and password-protected pipeline for Cedar & Co.
-Cleaning. New inquiries are stored in Supabase, assigned by service, and trigger
-a visitor confirmation and team notification through Resend. Overdue reminders
-and quote follow-ups can run from the admin pipeline or the daily Vercel Cron.
+LeadFlow is a polished inquiry and customer pipeline demo created by Aptaflux
+for Cedar & Co. Cleaning, a fictional cleaning business.
 
-## Requirements
+It shows how a simple public inquiry form can become an organized, responsive
+sales workflow. Visitors can request a cleaning service, the right team member
+can be notified, and every inquiry can be followed from first contact through
+booking or closing.
 
-- Node.js 20.9 or newer
-- A Supabase project with the `inquiries` and `email_log` tables
-- A Resend account and a verified sender address
+## What LeadFlow Includes
 
-## Configure environment
+### Public inquiry experience
 
-Create `.env.local` in the project root:
+Visitors can submit an inquiry for:
 
-```env
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
-ADMIN_PASSWORD=choose-an-admin-password
-SESSION_SECRET=choose-a-long-random-secret
-CRON_SECRET=choose-a-separate-long-random-secret
-RESEND_API_KEY=your-resend-api-key
-EMAIL_FROM="Cedar & Co. Cleaning <demo@your-verified-domain.com>"
-NOTIFY_OVERRIDE_TO=
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-```
+- Home cleaning
+- Office cleaning
+- Move-out cleaning
 
-Keep `.env.local`, the Supabase service-role key, Resend key, admin password, and
-session and cron secrets private. Environment files are ignored by Git. Set
-`NOTIFY_OVERRIDE_TO` to send team notifications to a test inbox; when unset,
-team notifications go to the fictional team addresses. Follow-up emails also
-use this override when set; otherwise, quote follow-ups go to the customer and
-overdue reminders go to the assigned team member. Emails to `example.com`
-addresses are blocked.
+The form collects the visitor's name, email address, phone number, and a
+message describing their needs. It also provides clear confirmation, validation,
+and success feedback so visitors always know what happened with their inquiry.
 
-## Run locally
+### Smart team assignment
 
-```bash
-npm install
-npm run dev
-```
+Each cleaning service is associated with a team member:
 
-Open [http://localhost:3000/admin/login](http://localhost:3000/admin/login) and
-sign in with `ADMIN_PASSWORD`.
+- Amina handles home and move-out cleaning inquiries.
+- Daniel handles office cleaning inquiries.
 
-## Seed demo inquiries
+After an inquiry is submitted, the assigned team member receives the customer's
+details while the customer receives a confirmation that their request was
+received.
 
-```bash
-npm run seed
-```
+### Admin inquiry pipeline
 
-Seeding deletes all existing rows from `email_log` and `inquiries` before
-inserting 14 fictional inquiries. Use it only with a demo Supabase project.
+The password-protected LeadFlow pipeline gives the Cedar & Co. team one clear
+view of every inquiry. The board is organized into five stages:
 
-## Spam limits
+- New
+- Contacted
+- Quote sent
+- Booked
+- Lost
 
-The inquiry endpoint allows up to five inquiries per IP address and three per
-email address in a rolling hour. Client IPs are stored only as a keyed SHA-256
-hash.
+The pipeline shows important summary totals, highlights new inquiries that have
+waited too long, identifies the assigned team member, and allows inquiries to
+move quickly between stages.
 
-## Automatic follow-ups
+### Inquiry details and activity
 
-The daily Vercel Cron job calls `/api/cron/followups` at 08:00 UTC. Configure
-`CRON_SECRET` in the deployment environment; requests must include it as a
-Bearer token. The admin pipeline also lets you run follow-ups manually.
+Each inquiry has a dedicated detail view containing:
+
+- Customer contact information
+- Selected cleaning service
+- Customer message
+- Current stage
+- Assignment
+- Email and follow-up activity
+
+This gives the team the context needed to respond and keeps a clear record of
+customer communication.
+
+### Automatic follow-ups
+
+LeadFlow helps prevent inquiries from going unanswered:
+
+- New inquiries that receive no response for 24 hours are flagged as overdue.
+- Assigned team members receive reminder messages for overdue inquiries.
+- Customers with a quote waiting for a response receive a follow-up after three
+  days.
+- Follow-up activity is recorded alongside the inquiry.
+
+The team can also run follow-ups manually from the pipeline.
+
+## How an Inquiry Moves Through LeadFlow
+
+1. A visitor chooses a cleaning service and submits their details.
+2. The inquiry is saved and assigned to the appropriate team member.
+3. The customer receives a confirmation message.
+4. The team member receives notification with the inquiry details.
+5. The team moves the inquiry through the pipeline as the conversation
+   progresses.
+6. Timely reminders help keep new leads and outstanding quotes from going quiet.
+
+## Project Purpose
+
+LeadFlow is a demonstration of practical business automation for a service
+company. Cedar & Co. is fictional, but the experience represents a realistic
+way to:
+
+- Capture more qualified leads
+- Reduce missed inquiries
+- Improve response consistency
+- Give a team visibility into its sales process
+- Turn customer conversations into measurable next steps
+
+This project is presented as an Aptaflux portfolio experience and is not an
+official service from Cedar & Co. Cleaning.
