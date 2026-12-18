@@ -132,10 +132,27 @@ function notificationHtml(
 export async function POST(request: Request) {
   console.log("LeadFlow inquiry request received");
 
+  let rawBody: string;
+  try {
+    rawBody = await request.text();
+  } catch {
+    return Response.json(
+      { ok: false, error: "Request body must be valid JSON." },
+      { status: 400 },
+    );
+  }
+
+  if (rawBody.length > 10_000) {
+    return Response.json(
+      { ok: false, error: "Request too large." },
+      { status: 413 },
+    );
+  }
+
   let body: unknown;
 
   try {
-    body = await request.json();
+    body = JSON.parse(rawBody);
   } catch {
     return Response.json(
       { ok: false, error: "Request body must be valid JSON." },
@@ -174,24 +191,38 @@ export async function POST(request: Request) {
   }
 
   const oneHourAgo = new Date(Date.now() - oneHourMs).toISOString();
+  const oneDayAgo = new Date(Date.now() - 24 * oneHourMs).toISOString();
   let insertedInquiryId: string | undefined;
 
   try {
     const supabase = createSupabaseAdminClient();
-    const [ipRate, emailRate] = await Promise.all([
-      supabase
-        .from("inquiries")
-        .select("id", { count: "exact", head: true })
-        .eq("ip_hash", ipHash)
-        .gte("created_at", oneHourAgo),
-      supabase
-        .from("inquiries")
-        .select("id", { count: "exact", head: true })
-        .eq("email", inquiry.email)
-        .gte("created_at", oneHourAgo),
-    ]);
+    const [ipRate, emailRate, hourlyGlobalRate, dailyGlobalRate] =
+      await Promise.all([
+        supabase
+          .from("inquiries")
+          .select("id", { count: "exact", head: true })
+          .eq("ip_hash", ipHash)
+          .gte("created_at", oneHourAgo),
+        supabase
+          .from("inquiries")
+          .select("id", { count: "exact", head: true })
+          .eq("email", inquiry.email)
+          .gte("created_at", oneHourAgo),
+        supabase
+          .from("inquiries")
+          .select("id", { count: "exact", head: true })
+          .gte("created_at", oneHourAgo),
+        supabase
+          .from("inquiries")
+          .select("id", { count: "exact", head: true })
+          .gte("created_at", oneDayAgo),
+      ]);
 
-    const rateError = ipRate.error ?? emailRate.error;
+    const rateError =
+      ipRate.error ??
+      emailRate.error ??
+      hourlyGlobalRate.error ??
+      dailyGlobalRate.error;
     if (rateError) {
       console.error("Failed to check inquiry spam limits:", rateError.message);
       return Response.json(
@@ -200,6 +231,20 @@ export async function POST(request: Request) {
           error: "We couldn't accept your inquiry right now. Please try again.",
         },
         { status: 500 },
+      );
+    }
+
+    if (
+      (hourlyGlobalRate.count ?? 0) >= 30 ||
+      (dailyGlobalRate.count ?? 0) >= 100
+    ) {
+      return Response.json(
+        {
+          ok: false,
+          error:
+            "We are receiving a lot of inquiries right now. Please try again later.",
+        },
+        { status: 429 },
       );
     }
 
