@@ -198,23 +198,23 @@ function InquiryCard({
     <article className="admin-card flex min-h-0 flex-col overflow-hidden rounded-lg border border-line bg-surface">
       <div className="flex flex-1 flex-col p-4">
         <div className="min-w-0">
-          <div className="flex min-w-0 items-center gap-2">
-            <h3 className="min-w-0 flex-1 text-base font-semibold text-ink">
-              <Link
-                className="inline-flex min-h-11 w-full min-w-0 items-center truncate underline-offset-4 hover:text-brand hover:underline"
-                href={`/admin/inquiries/${encodeURIComponent(inquiry.id)}`}
-                title={inquiry.name}
-              >
-                {inquiry.name}
-              </Link>
-            </h3>
-            {overdue && (
+          {overdue && (
+            <div className="mb-2">
               <span className="shrink-0 whitespace-nowrap rounded-full border border-danger px-2 py-0.5 text-[13px] font-semibold leading-[18px] text-danger">
                 Overdue
               </span>
-            )}
-          </div>
-          <p className="mt-1 truncate text-sm text-muted">{inquiry.service}</p>
+            </div>
+          )}
+          <h3 className="w-full min-w-0 text-base font-semibold text-ink">
+            <Link
+              className="block min-h-11 w-full min-w-0 py-2 [overflow-wrap:anywhere] underline-offset-4 hover:text-brand hover:underline"
+              href={`/admin/inquiries/${encodeURIComponent(inquiry.id)}`}
+              title={inquiry.name}
+            >
+              {inquiry.name}
+            </Link>
+          </h3>
+          <p className="mt-1 text-sm text-muted">{inquiry.service}</p>
         </div>
         <div className="mt-3 flex items-center justify-between gap-2 text-sm">
           <span className="truncate font-medium text-muted">

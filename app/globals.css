@@ -713,6 +713,16 @@ summary:focus-visible,
   align-items: start;
 }
 
+@media (max-width: 639px) {
+  .admin-stat:nth-child(odd) {
+    padding-left: 0;
+  }
+
+  .admin-stat:nth-child(even) {
+    padding-left: 16px;
+  }
+}
+
 @media (min-width: 768px) {
   .admin-stat + .admin-stat {
     border-left: 1px solid var(--line);
